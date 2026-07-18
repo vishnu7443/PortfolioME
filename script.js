@@ -204,8 +204,15 @@ certs.forEach((c,i)=>{
   a.target='_blank'; a.rel='noopener';
   
   const isImg = c[1].toLowerCase().endsWith('.jpg') || c[1].toLowerCase().endsWith('.jpeg') || c[1].toLowerCase().endsWith('.png');
-  const thumbSrc = c[2] ? 'certs/' + encodeURIComponent(c[2]) : (isImg ? 'certs/' + encodeURIComponent(c[1]) : '');
-  const visualHtml = thumbSrc ? `<img loading="lazy" src="${thumbSrc}" alt="${c[0]} certificate">` : `<div class="cert-placeholder"><span>GG</span><small>VERIFIED CREDENTIAL</small></div>`;
+  let visualHtml = '';
+  
+  if (isImg) {
+    const thumbSrc = 'certs/' + encodeURIComponent(c[1]);
+    visualHtml = `<img loading="lazy" src="${thumbSrc}" alt="${c[0]} certificate" style="width:100%;height:100%;object-fit:cover;border-radius:12px 12px 0 0;">`;
+  } else {
+    const cid = 'pdf-thumb-' + i;
+    visualHtml = `<canvas id="${cid}" data-pdf-url="certs/${encodeURIComponent(c[1])}" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:12px 12px 0 0;"></canvas><div class="cert-placeholder" id="${cid}-loader"><span>GG</span><small>LOADING...</small></div>`;
+  }
   
   a.innerHTML=`${visualHtml}<div><b>${c[0]}</b><small>View credential ↗</small></div>`;
   grid.appendChild(a);
@@ -280,3 +287,51 @@ function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);for(const n of nodes){
   requestAnimationFrame(draw)
 }
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)draw();
+
+// PDF.js Thumbnail Renderer
+function renderPdfThumbnail(canvas, pdfUrl, loader) {
+  if (canvas.rendered) return;
+  canvas.rendered = true;
+  
+  pdfjsLib.getDocument(pdfUrl).promise.then(pdf => {
+    return pdf.getPage(1);
+  }).then(page => {
+    const originalViewport = page.getViewport({ scale: 1 });
+    const scale = 400 / originalViewport.width;
+    const viewport = page.getViewport({ scale: scale });
+    
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    
+    const renderContext = {
+      canvasContext: canvas.getContext('2d'),
+      viewport: viewport
+    };
+    return page.render(renderContext).promise;
+  }).then(() => {
+    if(loader) loader.style.display = 'none';
+    canvas.style.display = 'block';
+  }).catch(e => {
+    console.error('Error rendering PDF:', pdfUrl, e);
+    canvas.rendered = false;
+    if(loader) loader.querySelector('small').textContent = 'PREVIEW NOT AVAILABLE';
+  });
+}
+
+const pdfObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const canvas = entry.target;
+      const url = canvas.dataset.pdfUrl;
+      const loaderId = canvas.id + '-loader';
+      renderPdfThumbnail(canvas, url, document.getElementById(loaderId));
+      pdfObserver.unobserve(canvas);
+    }
+  });
+}, { rootMargin: '200px' });
+
+// Observe all canvas elements after a slight delay to let DOM settle
+setTimeout(() => {
+  document.querySelectorAll('canvas[data-pdf-url]').forEach(c => pdfObserver.observe(c));
+}, 500);
+
