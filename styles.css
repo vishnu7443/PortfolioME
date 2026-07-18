@@ -2288,3 +2288,28 @@ section {
     border-radius: 999px
   }
 }
+
+/* Split Text Animations for Hero */
+.split-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.split-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(40px);
+  will-change: transform, opacity;
+}
+
+.hero.animate-text .split-char {
+  animation: splitTextAnim 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--char-index) * 0.03s);
+}
+
+@keyframes splitTextAnim {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

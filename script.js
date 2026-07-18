@@ -334,3 +334,40 @@ const pdfObserver = new IntersectionObserver(entries => {
 setTimeout(() => {
   document.querySelectorAll('canvas[data-pdf-url]').forEach(c => pdfObserver.observe(c));
 }, 500);
+
+// Text Splitting Animation for Hero
+function initHeroTextAnimation() {
+  const h1 = document.querySelector('.hero h1');
+  if (!h1) return;
+
+  const firstPart = "Engineering intelligence.";
+  const secondPart = "Inspiring innovation.";
+  
+  const splitChars = (str, startIndex) => {
+    return str.split('').map((char, i) => {
+      if(char === ' ') return '<span class="split-char" style="--char-index: ' + (startIndex + i) + ';">&nbsp;</span>';
+      return `<span class="split-char" style="--char-index: ${startIndex + i};">${char}</span>`;
+    }).join('');
+  };
+  
+  const firstHTML = splitChars(firstPart, 0);
+  const secondHTML = splitChars(secondPart, firstPart.length);
+  
+  // Rebuild the H1 preserving the line break and gradient class
+  h1.innerHTML = `
+    <span class="split-word">${firstHTML}</span><br>
+    <span class="gradient-text split-word" style="display: inline-block;">${secondHTML}</span>
+  `;
+
+  // Trigger animation after DOM settles
+  setTimeout(() => {
+    document.querySelector('.hero').classList.add('animate-text');
+  }, 150);
+}
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initHeroTextAnimation);
+} else {
+  initHeroTextAnimation();
+}
