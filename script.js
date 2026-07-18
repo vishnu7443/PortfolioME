@@ -334,4 +334,3 @@ const pdfObserver = new IntersectionObserver(entries => {
 setTimeout(() => {
   document.querySelectorAll('canvas[data-pdf-url]').forEach(c => pdfObserver.observe(c));
 }, 500);
-
