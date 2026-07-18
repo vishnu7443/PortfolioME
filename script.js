@@ -200,9 +200,14 @@ const grid = document.getElementById('certGrid');
 certs.forEach((c,i)=>{
   const a=document.createElement('a');
   a.className='cert-card reveal'+(i>7?' hidden':'');
-  a.href='assets/certificates/'+encodeURIComponent(c[1]);
+  a.href='certs/'+encodeURIComponent(c[1]);
   a.target='_blank'; a.rel='noopener';
-  a.innerHTML=`${c[2]?`<img loading="lazy" src="assets/thumbs/${c[2]}" alt="${c[0]} certificate">`:`<div class="cert-placeholder"><span>GG</span><small>VERIFIED CREDENTIAL</small></div>`}<div><b>${c[0]}</b><small>View credential ↗</small></div>`;
+  
+  const isImg = c[1].toLowerCase().endsWith('.jpg') || c[1].toLowerCase().endsWith('.jpeg') || c[1].toLowerCase().endsWith('.png');
+  const thumbSrc = c[2] ? 'certs/' + encodeURIComponent(c[2]) : (isImg ? 'certs/' + encodeURIComponent(c[1]) : '');
+  const visualHtml = thumbSrc ? `<img loading="lazy" src="${thumbSrc}" alt="${c[0]} certificate">` : `<div class="cert-placeholder"><span>GG</span><small>VERIFIED CREDENTIAL</small></div>`;
+  
+  a.innerHTML=`${visualHtml}<div><b>${c[0]}</b><small>View credential ↗</small></div>`;
   grid.appendChild(a);
 });
 
